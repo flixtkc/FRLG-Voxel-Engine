@@ -923,13 +923,13 @@
     },
     {
       "path": "FRLG_VOXEL/lib/mesh/FrlgCompiledShrub.lua",
-      "bytes": 4326,
-      "sha256": "e2cc959d79c6d22aedaec09aeee8379b758e575318a999ccfc5256c3d7d6511a"
+      "bytes": 4579,
+      "sha256": "43e1d9a036bcee7851fd7be7bdebda5a17a56c789396e3d4aecc2447ab7f21e9"
     },
     {
       "path": "FRLG_VOXEL/lib/mesh/FrlgCompiledShrubData.lua",
-      "bytes": 124310,
-      "sha256": "bf6a872847a880ac3d6526c5d965d059b301ab1828d531d9bb5576f22e64ddd3"
+      "bytes": 228713,
+      "sha256": "3c0f1e3afbbacb039ea07ffa398faba94c2b91f21da89a0d396c49bc878cd493"
     },
     {
       "path": "FRLG_VOXEL/lib/mesh/FrlgCompiledTree.lua",

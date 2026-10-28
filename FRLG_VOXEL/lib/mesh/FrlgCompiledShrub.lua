@@ -7,6 +7,7 @@ local M={VERSION='frlg-compiled-shrub/3-ground-centers'}
 local groundRemap={[128]=112,[144]=112,[160]=112,[176]=224,[192]=224,[194]=193,[207]=224,[208]=224,[211]=210,[222]=239,[223]=224,[228]=227,[229]=245,[230]=245,[231]=245,[232]=245,[233]=245,[234]=253,[235]=253,[236]=253,[237]=253,[238]=239,[246]=245,[247]=245,[248]=245,[249]=245,[250]=253,[251]=253,[252]=253}
 local abs,floor=math.abs,math.floor
 local function close(a,b)return type(a)=='number' and a==a and abs(a-b)<1e-12 end
+local function familyOf(p)local f=Data.variants[p[2]].family;return f and Data.families[f] or Data end
 function M.bind(input)
  local spec=Data.maps[input.mapId];local a=input.atlas
  if not spec or input.isBorder or input.pair~=spec.pair or input.width~=spec.width or input.height~=spec.height
@@ -37,18 +38,19 @@ function M.bind(input)
   return c.propShape=='tree' or c.propShape=='fence' or c.propShape=='rock'
  end
  function ctx.ground(c,r,list,hQuad)
+  local family=familyOf(ctx.cells[c.y*spec.width+c.x+1]);local remap=family.ground or groundRemap
   local du,dv=r[3]-r[1],r[4]-r[2]
   local donor={r[1]+du/32,r[2]+dv/32,r[1]+du/32,r[2]+dv/32}
   local first=#list
   for y=0,15 do
-   local row=Data.rows[y+1];local x=0
+   local row=family.rows[y+1];local x=0
    while x<16 do
     local p=ctx.cells[c.y*spec.width+c.x+1]
     local texels=Data.variants[p[2]].texels
     local function sample(px)
       if row:sub(px+1,px+1)=='1' then return 1,true end
       local i=y*16+px+1
-      return groundRemap[i] or i,false
+      return remap[i] or i,false
     end
     local index,leaf=sample(x);local color=texels[index];local e=x+1
     while e<16 do
@@ -68,12 +70,13 @@ function M.bind(input)
  end
  function ctx.crown(c,r,list)
   local du,dv=r[3]-r[1],r[4]-r[2];local first=#list+1
-  for _,q in ipairs(Data.vertices)do
+  local vertices=familyOf(ctx.cells[c.y*spec.width+c.x+1]).vertices
+  for _,q in ipairs(vertices)do
    list[#list+1]={c.x+.5+q[1]/16,c.hgt+q[2]/16,c.y+.5+q[3]/16,
     r[1]+q[4]*du,r[2]+q[5]*dv,q[6],q[7],q[8]}
   end
-  ctx.stats.emitted=ctx.stats.emitted+1;ctx.stats.crownTriangles=ctx.stats.crownTriangles+#Data.vertices/3
-  ctx.stats.placements[#ctx.stats.placements+1]={x=c.x,y=c.y,mid=c.mid,first=first,last=#list,height=c.hgt,triangles=#Data.vertices/3}
+  ctx.stats.emitted=ctx.stats.emitted+1;ctx.stats.crownTriangles=ctx.stats.crownTriangles+#vertices/3
+  ctx.stats.placements[#ctx.stats.placements+1]={x=c.x,y=c.y,mid=c.mid,first=first,last=#list,height=c.hgt,triangles=#vertices/3}
  end
  return ctx
 end
