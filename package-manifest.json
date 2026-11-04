@@ -928,8 +928,8 @@
     },
     {
       "path": "FRLG_VOXEL/lib/mesh/FrlgCompiledShrubData.lua",
-      "bytes": 228713,
-      "sha256": "3c0f1e3afbbacb039ea07ffa398faba94c2b91f21da89a0d396c49bc878cd493"
+      "bytes": 313070,
+      "sha256": "c231540919adf6dd3e53b2540a4dcb025ceb3920e9ca63ec6d4923b0c75f7271"
     },
     {
       "path": "FRLG_VOXEL/lib/mesh/FrlgCompiledTree.lua",
