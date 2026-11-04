@@ -16577,7 +16577,7 @@ local spec={pair="general__rom_082d4b84",w=24,h=160,cells={{12,153,231,7,0},{13,
         if grid.caveNativeArt and input.mapId=="FR_CERULEAN_CAVE_1F" and input.pair=="general__rom_082d4e54" and cell.caveRingSupport and cell.mid==756 then gmid=641 end
         local nativeLadder = grid.caveNativeArt and cell.beh == 0x61 and (input.pair == "general__rom_082d4df4" or input.pair == "general__rom_082d4e54")
         if nativeLadder and (cell.mid == 662 or cell.mid == 663) then gmid=641 end
-        if (isTreeUnit or isFence or cell.signKind or cell.ledgeDir or cell.curbDir or cell.statueTop or cell.role == "plant" or cell.blockFill)
+        if (isTreeUnit or isFence or cell.signKind or cell.ledgeDir or cell.curbDir or cell.statueTop or cell.role == "plant" or cell.blockFill or (grid.isCompiledShrub(cell) and not grid.compiledShrubs.ownGround(cell)))
             and cell.nearMid then gmid = cell.nearMid end
         -- Three native roof-outline UNDER tiles contain black floor placeholders.
         -- Only their walk-behind ground uses the verified grass donor; the
@@ -16796,7 +16796,7 @@ local spec={pair="general__rom_082d4b84",w=24,h=160,cells={{12,153,231,7,0},{13,
         elseif guv and not hidden and cell.hg then
           -- r13c: a banded hill cell (the hill bands pass)
           grid.drawGrid(cell, guv)
-        elseif guv and not hidden and grid.isCompiledShrub(cell) then
+        elseif guv and not hidden and grid.isCompiledShrub(cell) and grid.compiledShrubs.ownGround(cell) then
           grid.compiledShrubs.ground(cell,uv,opaque,hQuad)
         elseif guv and not hidden and cell.rampH then
           -- r12 (ledge hills): the ground at its four corner heights (r13c:
@@ -16815,7 +16815,42 @@ local spec={pair="general__rom_082d4b84",w=24,h=160,cells={{12,153,231,7,0},{13,
             hQuad(opaque,x0,z0+.25,x1,z1,groundY,
               subRect(guv,0,.25,1,1))
           elseif cell.caveShore then grid.drawCaveShore(cell)
-          elseif grid.isCompiledShrub(cell) then grid.compiledShrubs.ground(cell,uv,opaque,hQuad)
+          elseif grid.isCompiledShrub(cell) and grid.compiledShrubs.ownGround(cell) then grid.compiledShrubs.ground(cell,uv,opaque,hQuad)
+          elseif grid.isCompiledShrub(cell) then
+            -- A shrub tile without a ground pixel: each point of the cell continues
+            -- the ground of its nearest walkable side, mirrored at the shared edge.
+            local sides={}
+            for _,s in ipairs{{-1,0},{1,0},{0,-1},{0,1}}do
+              local row=grid[y+s[2]];local n=row and row[x+s[1]]
+              local r=n and n.walkable and underRect(n.groundMid or n.mid)
+              if r then sides[#sides+1]={s[1],s[2],r}end
+            end
+            if #sides==0 then hQuad(opaque,x0,z0,x1,z1,groundY,guv)end
+            local function gap(s,p)return s[1]<0 and p[1] or s[1]>0 and 1-p[1] or s[2]<0 and p[2] or 1-p[2]end
+            for _,s in ipairs(sides)do
+              local poly={{0,0},{1,0},{1,1},{0,1}}
+              for _,o in ipairs(sides)do
+                if o~=s then
+                  local out={}
+                  for i,a in ipairs(poly)do
+                    local b=poly[i%#poly+1]
+                    local fa,fb=gap(s,a)-gap(o,a),gap(s,b)-gap(o,b)
+                    if fa<=0 then out[#out+1]=a end
+                    if (fa<=0)~=(fb<=0)then local t=fa/(fa-fb);out[#out+1]={a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t}end
+                  end
+                  poly=out
+                end
+              end
+              if #poly>=3 then
+                local r,pts=s[3],{}
+                for i,p in ipairs(poly)do
+                  local u,v=p[1],p[2]
+                  if s[1]~=0 then u=1-u else v=1-v end
+                  pts[i]={{x0+p[1],groundY,z0+p[2]},{r[1]+u*(r[3]-r[1]),r[2]+v*(r[4]-r[2])}}
+                end
+                fanN(opaque,pts,UP)
+              end
+            end
           elseif grid.isNativeShrub(cell) then grid.shrub5Ground(cell,uv)
           elseif nativeLadder and (cell.mid==645 or cell.mid==687) then
             -- A down ladder remains a floor opening, with a visible recessed well.
@@ -17004,6 +17039,7 @@ local spec={pair="general__rom_082d4b84",w=24,h=160,cells={{12,153,231,7,0},{13,
           or (cell.walkable and MB.GENERAL_TREE_MIDS[cell.mid])
           or hidden or cell.role == "plant" or cell.blockFill ~= nil
           or (isBlob and not cell.bush) -- r11 (review M3): no leaf decals under blob trees
+          or grid.isCompiledShrub(cell)
         if cell.hasOver and not skip and not cell.caveShore and not grid.indigoArchCells[cell] and not(IN.interiors and IN.interiors.profilePlanes.ownsOver(IN.interiors,cell,x,y)) then
           local ov = overRect(cell.mid)
           if ov then

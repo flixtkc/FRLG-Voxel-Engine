@@ -20,22 +20,28 @@ function M.bind(input)
   local valid=checked[p[2]]
   if valid==nil then
    local v=Data.variants[p[2]];local t=a.texels(p[1],'under');local r={a.underRect(p[1])}
-   valid=type(t)=='table' and not a.hasOver(p[1]) and #r==4
+   valid=type(t)=='table' and a.hasOver(p[1])==(v.over~=nil) and #r==4
    if valid then for i=1,4 do if not close(r[i],v.rect[i])then valid=false;break end end end
    if valid then for i=1,256 do if t[i]~=v.texels[i]then valid=false;break end end end
+   if valid and v.over then local o=a.texels(p[1],'over')
+    for i=1,256 do if type(o)~='table' or o[i]~=v.over[i]then valid=false;break end end
+   end
    checked[p[2]]=valid
   end
   if valid and type(c)=='table' and c.mid==p[1] and c.collision==7 and c.elevation==0 and c.behavior==0
-    and c.layerType==1 and c.walkable==false and c.category==p[3] then ctx.cells[key]=p;ctx.stats.nativeMatched=ctx.stats.nativeMatched+1 end
+    and c.layerType==(Data.variants[p[2]].over and 0 or 1) and c.walkable==false and c.category==p[3] then ctx.cells[key]=p;ctx.stats.nativeMatched=ctx.stats.nativeMatched+1 end
  end
  function ctx.accept(c)
   local p=ctx.cells[c.y*spec.width+c.x+1]
-  if not p or c.mid~=p[1] or c.coll~=7 or c.elev~=0 or c.beh~=0 or c.walkable or c.hasOver or c.isTreeArt
+  if not p or c.mid~=p[1] or c.coll~=7 or c.elev~=0 or c.beh~=0 or c.walkable or (c.hasOver and not Data.variants[p[2]].over) or c.isTreeArt
     or c.hgt~=.75 or c.hg or c.rampH or c.groundMid or c.nativeStructure or c.unit then return false end
   -- Exact native pixels prove these are shrubs even where the old prop
   -- heuristic called them fences or rocks. Mixed building blocks remain
   -- excluded until their leaf/structure ownership is separately reviewed.
   return c.propShape=='tree' or c.propShape=='fence' or c.propShape=='rock'
+ end
+ function ctx.ownGround(c)
+  return familyOf(ctx.cells[c.y*spec.width+c.x+1]).rows[1]:sub(1,1)=='0'
  end
  function ctx.ground(c,r,list,hQuad)
   local family=familyOf(ctx.cells[c.y*spec.width+c.x+1]);local remap=family.ground or groundRemap
